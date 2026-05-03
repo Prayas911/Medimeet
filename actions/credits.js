@@ -2,14 +2,13 @@
 
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
-import { revalidatePath } from "next/cache";
 import { format } from "date-fns";
 
 // Define credit allocations per plan
 const PLAN_CREDITS = {
-  free_user: 0, // Basic plan: 2 credits
-  standard: 10, // Standard plan: 10 credits per month
-  premium: 24, // Premium plan: 24 credits per month
+  free_user: 0,
+  standard: 10,
+  premium: 24,
 };
 
 // Each appointment costs 2 credits
@@ -17,23 +16,17 @@ const APPOINTMENT_CREDIT_COST = 2;
 
 /**
  * Checks user's subscription and allocates monthly credits if needed
- * This should be called on app initialization (e.g., in a layout component)
+ * ⚠️ Safe to call in layout (no revalidatePath)
  */
 export async function checkAndAllocateCredits(user) {
   try {
-    if (!user) {
-      return null;
-    }
+    if (!user) return null;
 
-    // Only allocate credits for patients
-    if (user.role !== "PATIENT") {
-      return user;
-    }
+    // Only patients get credits
+    if (user.role !== "PATIENT") return user;
 
-    // Check if user has a subscription
     const { has } = await auth();
 
-    // Check which plan the user has
     const hasBasic = has({ plan: "free_user" });
     const hasStandard = has({ plan: "standard" });
     const hasPremium = has({ plan: "premium" });
@@ -52,35 +45,30 @@ export async function checkAndAllocateCredits(user) {
       creditsToAllocate = PLAN_CREDITS.free_user;
     }
 
-    // If user doesn't have any plan, just return the user
-    if (!currentPlan) {
-      return user;
-    }
+    // No plan → no credits
+    if (!currentPlan) return user;
 
-    // Check if we already allocated credits for this month
     const currentMonth = format(new Date(), "yyyy-MM");
 
-    // If there's a transaction this month, check if it's for the same plan
-    if (user.transactions.length > 0) {
+    // Check last transaction
+    if (user.transactions?.length > 0) {
       const latestTransaction = user.transactions[0];
+
       const transactionMonth = format(
         new Date(latestTransaction.createdAt),
         "yyyy-MM"
       );
-      const transactionPlan = latestTransaction.packageId;
 
-      // If we already allocated credits for this month and the plan is the same, just return
       if (
         transactionMonth === currentMonth &&
-        transactionPlan === currentPlan
+        latestTransaction.packageId === currentPlan
       ) {
         return user;
       }
     }
 
-    // Allocate credits and create transaction record
+    // Allocate credits
     const updatedUser = await db.$transaction(async (tx) => {
-      // Create transaction record
       await tx.creditTransaction.create({
         data: {
           userId: user.id,
@@ -90,24 +78,15 @@ export async function checkAndAllocateCredits(user) {
         },
       });
 
-      // Update user's credit balance
-      const updatedUser = await tx.user.update({
-        where: {
-          id: user.id,
-        },
+      return tx.user.update({
+        where: { id: user.id },
         data: {
           credits: {
             increment: creditsToAllocate,
           },
         },
       });
-
-      return updatedUser;
     });
-
-    // Revalidate relevant paths to reflect updated credit balance
-    revalidatePath("/doctors");
-    revalidatePath("/appointments");
 
     return updatedUser;
   } catch (error) {
@@ -132,18 +111,21 @@ export async function deductCreditsForAppointment(userId, doctorId) {
       where: { id: doctorId },
     });
 
-    // Ensure user has sufficient credits
-    if (user.credits < APPOINTMENT_CREDIT_COST) {
-      throw new Error("Insufficient credits to book an appointment");
+    if (!user) {
+      throw new Error("User not found");
     }
 
     if (!doctor) {
       throw new Error("Doctor not found");
     }
 
-    // Deduct credits from patient and add to doctor
+    // Ensure sufficient credits
+    if (user.credits < APPOINTMENT_CREDIT_COST) {
+      throw new Error("Insufficient credits to book an appointment");
+    }
+
     const result = await db.$transaction(async (tx) => {
-      // Create transaction record for patient (deduction)
+      // Patient deduction
       await tx.creditTransaction.create({
         data: {
           userId: user.id,
@@ -152,20 +134,18 @@ export async function deductCreditsForAppointment(userId, doctorId) {
         },
       });
 
-      // Create transaction record for doctor (addition)
+      // Doctor earnings
       await tx.creditTransaction.create({
         data: {
           userId: doctor.id,
           amount: APPOINTMENT_CREDIT_COST,
-          type: "APPOINTMENT_DEDUCTION", // Using same type for consistency
+          type: "APPOINTMENT_DEDUCTION",
         },
       });
 
-      // Update patient's credit balance (decrement)
+      // Update balances
       const updatedUser = await tx.user.update({
-        where: {
-          id: user.id,
-        },
+        where: { id: user.id },
         data: {
           credits: {
             decrement: APPOINTMENT_CREDIT_COST,
@@ -173,11 +153,8 @@ export async function deductCreditsForAppointment(userId, doctorId) {
         },
       });
 
-      // Update doctor's credit balance (increment)
       await tx.user.update({
-        where: {
-          id: doctor.id,
-        },
+        where: { id: doctor.id },
         data: {
           credits: {
             increment: APPOINTMENT_CREDIT_COST,
