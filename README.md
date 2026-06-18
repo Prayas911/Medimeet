@@ -64,47 +64,6 @@ Built with modern web technologies, MediMeet focuses on performance, usability, 
 ---
 
 
-## 🚀 Getting Started
-
-### Prerequisites
-
-- Node.js (v18 or above)
-- npm
-- MongoDB
-
-### Installation
-
-Clone the repository:
-
-```bash
-git clone https://github.com/yourusername/medimeet.git
-```
-
-Move to the project directory:
-
-```bash
-cd medimeet
-```
-
-Install dependencies:
-
-```bash
-npm install
-```
-
-Configure environment variables:
-
-```env
-VITE_API_URL=your_backend_url
-MONGODB_URI=your_mongodb_connection_string
-JWT_SECRET=your_secret_key
-```
-
-Run the application:
-
-```bash
-npm run dev
-```
 
 
 
