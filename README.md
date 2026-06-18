@@ -41,20 +41,20 @@ Built with modern web technologies, MediMeet focuses on performance, usability, 
 ## 🛠️ Tech Stack
 
 ### Frontend
-- React.js
+- Next.js
 - JavaScript (ES6+)
-- React Router
+- Vonage
 - Tailwind CSS
 - Context API
-- Vite
+
 
 ### Backend
-- Node.js
-- Express.js
+- Prisma Orm
+- PostgreSQL 
 - REST APIs
 
 ### Database
-- MongoDB
+- NeonDb
 
 ### Development Tools
 - Git & GitHub
@@ -63,23 +63,6 @@ Built with modern web technologies, MediMeet focuses on performance, usability, 
 
 ---
 
-## 📂 Project Structure
-
-```bash
-src/
-├── assets/
-├── components/
-├── pages/
-├── layouts/
-├── context/
-├── hooks/
-├── services/
-├── utils/
-├── App.jsx
-└── main.jsx
-```
-
----
 
 ## 🚀 Getting Started
 
