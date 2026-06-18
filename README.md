@@ -123,29 +123,7 @@ Run the application:
 npm run dev
 ```
 
-Open:
 
-```bash
-http://localhost:5173
-```
-
----
-
-## 📸 Screenshots
-
-### Home Page
-Add screenshot here
-
-### Doctor Listing
-Add screenshot here
-
-### Appointment Booking
-Add screenshot here
-
-### Dashboard
-Add screenshot here
-
----
 
 ## 🎯 Use Cases
 
@@ -182,9 +160,9 @@ Add screenshot here
 
 Full-Stack JavaScript Developer passionate about building scalable and user-centric applications.
 
-- GitHub: https://github.com/yourusername
-- LinkedIn: https://linkedin.com/in/your-linkedin
-- Portfolio: https://your-portfolio-link.com
+- GitHub: https://github.com/prayas911
+- LinkedIn: https://linkedin.com/in/prayas-raghav
+
 
 ---
 
